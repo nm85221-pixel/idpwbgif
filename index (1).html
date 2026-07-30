@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>شهيد الله</title>
+
+    <style>
+        /* ============================================================
+                   Reset & Base
+                   ============================================================ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a0f;
+            font-family: 'Segoe UI', 'Tahoma', sans-serif;
+            padding: 1.5rem;
+            /* سيتم رسم الخلفية عبر Canvas */
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ============================================================
+                   Canvas الخلفية (الطبقة السفلية)
+                   ============================================================ */
+        #cyber-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            /* تسمح بالتفاعل مع العناصر التي فوقها */;
+        }
+
+        /* ============================================================
+                   الصندوق الزجاجي (الطبقة الوسطى)
+                   ============================================================ */
+        .glass-card {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 540px;
+            padding: 2.5rem 2rem 2.8rem;
+            background: rgba(10, 10, 20, 0.45);
+            backdrop-filter: blur(16px) saturate(1.4);
+            -webkit-backdrop-filter: blur(16px) saturate(1.4);
+            border-radius: 40px;
+            border: 1px solid rgba(0, 180, 255, 0.20);
+            box-shadow:
+                0 30px 60px rgba(0, 0, 0, 0.7),
+                0 0 40px rgba(0, 150, 255, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            text-align: center;
+            transition: box-shadow 0.4s ease;
+            animation: floatIn 1.2s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        .glass-card:hover {
+            box-shadow:
+                0 40px 80px rgba(0, 0, 0, 0.8),
+                0 0 60px rgba(0, 150, 255, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        /* ============================================================
+                   العنوان الرئيسي (مع تأثير الكتابة)
+                   ============================================================ */
+        .main-title {
+            font-size: clamp(2.8rem, 10vw, 4.8rem);
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow:
+                0 0 10px rgba(0, 180, 255, 0.6),
+                0 0 30px rgba(0, 120, 255, 0.3),
+                0 0 60px rgba(0, 80, 255, 0.15);
+            margin-bottom: 0.35rem;
+            line-height: 1.2;
+            direction: ltr;
+            /* يسمح بتأثير الكتابة بشكل صحيح */;
+        }
+
+        /* ============================================================
+                   الترجمة الإنجليزية أسفل العنوان
+                   ============================================================ */
+        .sub-english {
+            font-size: 0.9rem;
+            color: rgba(180, 220, 255, 0.55);
+            letter-spacing: 3px;
+            font-weight: 300;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(0, 180, 255, 0.08);
+            padding-bottom: 1rem;
+            direction: ltr;
+        }
+
+        /* ============================================================
+                   الأزرار
+                   ============================================================ */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1.1rem;
+            margin-top: 0.25rem;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 1rem 1.2rem;
+            font-size: 1.15rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: #fff;
+            background: rgba(0, 120, 255, 0.10);
+            border: 1.5px solid rgba(0, 180, 255, 0.30);
+            border-radius: 60px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.30s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 0 12px rgba(0, 150, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        /* وميض النيون الأزرق */
+        .btn::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 60px;
+            padding: 2px;
+            background: linear-gradient(135deg, rgba(0, 180, 255, 0.25), rgba(0, 80, 255, 0.05));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .btn:hover::before {
+            opacity: 1;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.015);
+            background: rgba(0, 140, 255, 0.18);
+            border-color: rgba(0, 200, 255, 0.70);
+            box-shadow:
+                0 0 30px rgba(0, 150, 255, 0.30),
+                0 0 60px rgba(0, 100, 255, 0.15),
+                inset 0 0 20px rgba(0, 180, 255, 0.05);
+            color: #fff;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn .icon {
+            display: inline-block;
+            margin-left: 10px;
+            font-size: 1.2rem;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+        }
+
+        .btn:hover .icon {
+            opacity: 1;
+        }
+
+        /* ============================================================
+                   النافذة المنبثقة (Modal)
+                   ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            background: rgba(0, 0, 0, 0.70);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-box {
+            background: rgba(12, 12, 28, 0.85);
+            backdrop-filter: blur(20px) saturate(1.6);
+            -webkit-backdrop-filter: blur(20px) saturate(1.6);
+            border-radius: 36px;
+            border: 1px solid rgba(0, 180, 255, 0.20);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(0, 100, 255, 0.08);
+            padding: 2.2rem 2rem 2.5rem;
+            max-width: 620px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            transform: scale(0.92) translateY(20px);
+            transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+            direction: rtl;
+            text-align: right;
+            color: #e8f0ff;
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: scale(1) translateY(0);
+        }
+
+        /* تخصيص شريط التمرير داخل المودال */
+        .modal-box::-webkit-scrollbar {
+            width: 5px;
+        }
+        .modal-box::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+        }
+        .modal-box::-webkit-scrollbar-thumb {
+            background: rgba(0, 180, 255, 0.30);
+            border-radius: 10px;
+        }
+
+        .modal-close {
+            position: sticky;
+            top: 0;
+            float: left;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            line-height: 1;
+            color: rgba(255, 255, 255, 0.50);
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(4px);
+            margin-bottom: 1rem;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 70, 70, 0.15);
+            border-color: rgba(255, 100, 100, 0.30);
+            color: #fff;
+            transform: rotate(90deg);
+        }
+
+        .modal-content h2 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 0.75rem;
+            letter-spacing: 1px;
+            text-shadow: 0 0 20px rgba(0, 150, 255, 0.15);
+            border-right: 4px solid rgba(0, 180, 255, 0.40);
+            padding-right: 1rem;
+        }
+
+        .modal-content h3 {
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: rgba(180, 220, 255, 0.70);
+            margin: 1.2rem 0 0.6rem;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-content .english-top {
+            background: rgba(0, 180, 255, 0.05);
+            border-radius: 16px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 1.8rem;
+            border-left: 3px solid rgba(0, 180, 255, 0.20);
+            direction: ltr;
+            text-align: left;
+            font-size: 0.9rem;
+            color: rgba(200, 230, 255, 0.65);
+            line-height: 1.7;
+        }
+
+        .modal-content .english-top strong {
+            color: rgba(220, 240, 255, 0.85);
+        }
+
+        .specialty-list {
+            list-style: none;
+            padding: 0;
+            margin: 0.5rem 0 1rem;
+        }
+
+        .specialty-list li {
+            padding: 0.45rem 0;
+            padding-right: 1.6rem;
+            position: relative;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #d0e4ff;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            transition: color 0.2s;
+        }
+
+        .specialty-list li::before {
+            content: '▸';
+            position: absolute;
+            right: 0;
+            top: 0.45rem;
+            color: rgba(0, 180, 255, 0.50);
+            font-size: 1.1rem;
+        }
+
+        .specialty-list li:hover {
+            color: #fff;
+        }
+
+        .modal-content .user-tag {
+            display: inline-block;
+            margin-top: 0.8rem;
+            background: rgba(0, 180, 255, 0.08);
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            border: 1px solid rgba(0, 180, 255, 0.12);
+            font-size: 1rem;
+            color: rgba(180, 220, 255, 0.80);
+            direction: ltr;
+            letter-spacing: 1px;
+        }
+
+        .modal-content .user-tag span {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* ============================================================
+                   فوتر صغير
+                   ============================================================ */
+        .footer-note {
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.08);
+            letter-spacing: 2px;
+            direction: ltr;
+        }
+
+        /* ============================================================
+                   أنيميشن الدخول
+                   ============================================================ */
+        @keyframes floatIn {
+            0% {
+                opacity: 0;
+                transform: translateY(30px) scale(0.96);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ============================================================
+                   استجابة للجوال
+                   ============================================================ */
+        @media (max-width: 480px) {
+            .glass-card {
+                padding: 1.8rem 1.2rem 2rem;
+                border-radius: 28px;
+            }
+
+            .main-title {
+                font-size: clamp(2.2rem, 12vw, 3.2rem);
+            }
+
+            .btn {
+                font-size: 1rem;
+                padding: 0.85rem 1rem;
+            }
+
+            .modal-box {
+                padding: 1.6rem 1.2rem 1.8rem;
+                border-radius: 28px;
+            }
+
+            .modal-content h2 {
+                font-size: 1.3rem;
+            }
+
+            .specialty-list li {
+                font-size: 0.9rem;
+                padding-right: 1.4rem;
+            }
+
+            .modal-close {
+                width: 36px;
+                height: 36px;
+                font-size: 1.3rem;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .glass-card {
+                padding: 1.2rem 0.8rem 1.5rem;
+            }
+            .btn {
+                font-size: 0.9rem;
+                padding: 0.7rem 0.8rem;
+            }
+        }
+
+        /* ============================================================
+                   تحسينات إضافية
+                   ============================================================ */
+        /* منع تحديد النص */
+        .glass-card,
+        .modal-box {
+            user-select: none;
+        }
+
+        /* زر الاختصاص له لون مميز قليلاً */
+        .btn-special {
+            border-color: rgba(0, 200, 255, 0.45);
+            background: rgba(0, 140, 255, 0.08);
+            box-shadow: 0 0 20px rgba(0, 150, 255, 0.06);
+        }
+
+        .btn-special:hover {
+            background: rgba(0, 160, 255, 0.18);
+            border-color: rgba(0, 220, 255, 0.80);
+            box-shadow: 0 0 40px rgba(0, 150, 255, 0.30), 0 0 80px rgba(0, 100, 255, 0.12);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ============================================================
+    Canvas الخلفية – كل التأثيرات الرقمية
+    ============================================================ -->
+    <canvas id="cyber-canvas"></canvas>
+
+    <!-- ============================================================
+    الصندوق الزجاجي الرئيسي
+    ============================================================ -->
+    <main class="glass-card" role="main">
+
+        <!-- العنوان مع تأثير الكتابة (يتم التحكم به عن طريق JS) -->
+        <h1 class="main-title" id="typing-title"></h1>
+
+        <!-- الترجمة الإنجليزية -->
+        <p class="sub-english">Peace be upon you.</p>
+
+        <!-- مجموعة الأزرار -->
+        <div class="btn-group">
+
+            <!-- 1- قناة شهيد الله -->
+            <a class="btn"
+            href="https://t.me/MTOSW7"
+            target="_blank"
+            rel="noopener noreferrer">
+            <span class="icon">📡</span> قناة شهيد الله
+        </a>
+
+        <!-- 2- حساب شهيد الله -->
+        <a class="btn"
+        href="https://t.me/VVGU33"
+        target="_blank"
+        rel="noopener noreferrer">
+        <span class="icon">👤</span> حساب شهيد الله
+    </a>
+
+    <!-- 3- اختصاص شهيد الله (يفتح المودال) -->
+    <button class="btn btn-special" id="openModalBtn">
+        <span class="icon">⚡</span> اختصاص شهيد الله
+    </button>
+
+</div>
+
+<!-- بصمة بسيطة -->
+<div class="footer-note">✦</div>
+
+</main>
+
+<!-- ============================================================
+نافذة الاختصاص (Modal)
+============================================================ -->
+<div class="modal-overlay" id="specialModal" role="dialog" aria-modal="true">
+
+    <div class="modal-box">
+
+        <!-- زر الإغلاق -->
+        <button class="modal-close" id="closeModalBtn" aria-label="إغلاق">✕</button>
+
+        <!-- محتوى المودال -->
+        <div class="modal-content">
+
+            <!-- النص الإنجليزي في الأعلى -->
+            <div class="english-top" dir="ltr">
+                <strong>Peace be upon you.</strong><br>
+                I'm a new supervisor coming to you with the strongest specialized content:
+                <br>
+                1. Python Programmer<br>
+                2. Website Developer<br>
+                3. Educational Course Developer<br>
+                4. Educational Book Developer<br>
+                5. Termux Tools Developer<br>
+                6. Flashing &amp; Banding Specialist<br>
+                7. Cliché Engineering<br>
+                8. Bot Developer (except abusive bots)<br>
+                <br>
+                <strong>Username:</strong> @VVGU33
+            </div>
+
+            <!-- العنوان العربي -->
+            <h2>السلام عليكم 👍💋</h2>
+            <h3>تعريف عن نفسي</h3>
+            <h3>اختصاصي 🔥</h3>
+
+            <!-- القائمة العربية -->
+            <ul class="specialty-list">
+                <li>مبرمج بايثون 🥶</li>
+                <li>مبرمج مواقع 🫥</li>
+                <li>مبرمج كورسات تعليمية 😦</li>
+                <li>مبرمج كتب تعليمية وأكاديمية 😮‍💨</li>
+                <li>مبرمج أدوات Termux 🤑</li>
+                <li>اختصاص باند وتفليش ☠</li>
+                <li>هندسة كليشات 😈</li>
+                <li>مبرمج جميع أنواع البوتات ما عدا البوتات المسيئة للمستخدم 👿</li>
+                <li>اختصاص باند منذ عام 2023 ثم اعتزلت وعدت بقوة 🥱</li>
+                <li>عضو ولائي في تيم القسيس العظيم 🌹</li>
+                <li>مبرمج HTML وتجارب تعليمية ❤️</li>
+            </ul>
+
+            <p style="margin: 0.8rem 0 0.3rem; color: rgba(200,225,255,0.70);">
+                قائد تيم GF تم إغلاقه في سنة 2023 😡
+            </p>
+            <p style="color: rgba(200,225,255,0.60); margin: 0.2rem 0 0.8rem;">
+                ليس لدي معلم. &nbsp; تلاميذي: 5 😂
+            </p>
+
+            <!-- اليوزر -->
+            <div class="user-tag">
+                يوزري: <span>@VVGU33</span>
+            </div>
+
+        </div><!-- /.modal-content -->
+    </div><!-- /.modal-box -->
+</div><!-- /.modal-overlay -->
+
+
+<!-- ============================================================
+JavaScript – كل المنطق والتأثيرات
+============================================================ -->
+<script>
+    (function() {
+        'use strict';
+
+        // ============================================================
+        //  1.  Canvas – الخلفية الرقمية (شبكة، نجوم، دخان، أكواد)
+        // ============================================================
+        const canvas = document.getElementById('cyber-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let W, H;
+
+        function resizeCanvas() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // ---- النجوم (جسيمات صغيرة متحركة) ----
+        const stars = [];
+        const STAR_COUNT = 140;
+        for (let i = 0; i < STAR_COUNT; i++) {
+            stars.push({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                r: Math.random() * 1.6 + 0.4,
+                dx: (Math.random() - 0.5) * 0.25,
+                dy: (Math.random() - 0.5) * 0.25,
+                alpha: Math.random() * 0.6 + 0.3,
+                twinkleSpeed: 0.005 + Math.random() * 0.015,
+                phase: Math.random() * Math.PI * 2,
+            });
+        }
+
+        // ---- شبكة رقمية (نقاط متصلة) ----
+        const gridPoints = [];
+        const GRID_COLS = 22;
+        const GRID_ROWS = 14;
+        const GRID_SPACING_X = 48;
+        const GRID_SPACING_Y = 48;
+
+        function initGrid() {
+            gridPoints.length = 0;
+            const offsetX = (W - (GRID_COLS - 1) * GRID_SPACING_X) / 2;
+            const offsetY = (H - (GRID_ROWS - 1) * GRID_SPACING_Y) / 2;
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    gridPoints.push({
+                        x: offsetX + c * GRID_SPACING_X,
+                        y: offsetY + r * GRID_SPACING_Y,
+                        baseX: offsetX + c * GRID_SPACING_X,
+                        baseY: offsetY + r * GRID_SPACING_Y,
+                        phaseX: Math.random() * Math.PI * 2,
+                        phaseY: Math.random() * Math.PI * 2,
+                        amp: 0.5 + Math.random() * 1.8,
+                    });
+                }
+            }
+        }
+        initGrid();
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initGrid();
+        });
+
+        // ---- دخان خفيف (جسيمات كبيرة عائمة) ----
+        const smokeParticles = [];
+        const SMOKE_COUNT = 28;
+        for (let i = 0; i < SMOKE_COUNT; i++) {
+            smokeParticles.push({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                r: 20 + Math.random() * 70,
+                dx: (Math.random() - 0.5) * 0.15,
+                dy: (Math.random() - 0.5) * 0.15 - 0.05,
+                alpha: 0.015 + Math.random() * 0.025,
+                phase: Math.random() * Math.PI * 2,
+            });
+        }
+
+        // ---- أكواد خضراء متساقطة (مصفوفة) ----
+        const codeRain = [];
+        const RAIN_COUNT = 40;
+        const chars = '0123456789ABCDEF';
+
+        for (let i = 0; i < RAIN_COUNT; i++) {
+            codeRain.push({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                speed: 0.4 + Math.random() * 0.9,
+                length: 6 + Math.floor(Math.random() * 12),
+                opacity: 0.04 + Math.random() * 0.08,
+                char: chars[Math.floor(Math.random() * chars.length)],
+                size: 10 + Math.floor(Math.random() * 8),
+            });
+        }
+
+        // ---- رسم الخلفية ----
+        let time = 0;
+
+        function drawBackground() {
+            time += 0.008;
+
+            // خلفية سوداء شفافة (تتراكم تدريجياً)
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, W, H);
+
+            // ---- 1. الشبكة الرقمية ----
+            const now = Date.now() * 0.001;
+
+            // تحديث مواقع النقاط بتموج خفيف
+            const pts = gridPoints;
+            for (let i = 0; i < pts.length; i++) {
+                const p = pts[i];
+                p.x = p.baseX + Math.sin(now * 0.3 + p.phaseX) * p.amp * 0.8;
+                p.y = p.baseY + Math.cos(now * 0.25 + p.phaseY) * p.amp * 0.8;
+            }
+
+            // رسم الخطوط بين النقاط المتجاورة
+            ctx.strokeStyle = 'rgba(0, 180, 255, 0.045)';
+            ctx.lineWidth = 0.6;
+
+            const cols = GRID_COLS;
+            const rows = GRID_ROWS;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const idx = r * cols + c;
+                    // خط أفقي
+                    if (c < cols - 1) {
+                        const nIdx = r * cols + (c + 1);
+                        ctx.beginPath();
+                        ctx.moveTo(pts[idx].x, pts[idx].y);
+                        ctx.lineTo(pts[nIdx].x, pts[nIdx].y);
+                        ctx.stroke();
+                    }
+                    // خط عمودي
+                    if (r < rows - 1) {
+                        const nIdx = (r + 1) * cols + c;
+                        ctx.beginPath();
+                        ctx.moveTo(pts[idx].x, pts[idx].y);
+                        ctx.lineTo(pts[nIdx].x, pts[nIdx].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // رسم النقاط
+            ctx.fillStyle = 'rgba(0, 200, 255, 0.12)';
+            for (let i = 0; i < pts.length; i++) {
+                ctx.beginPath();
+                ctx.arc(pts[i].x, pts[i].y, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // ---- 2. النجوم المتلألئة ----
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                s.x += s.dx;
+                s.y += s.dy;
+                // ارتداد عند الحواف
+                if (s.x < 0 || s.x > W) s.dx *= -1;
+                if (s.y < 0 || s.y > H) s.dy *= -1;
+
+                const alpha = s.alpha * (0.6 + 0.4 * Math.sin(time * 2 + s.phase));
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(180, 230, 255, ${alpha * 0.5})`;
+                ctx.fill();
+                // وهج خفيف
+                if (s.r > 1.2) {
+                    ctx.shadowColor = 'rgba(0, 180, 255, 0.06)';
+                    ctx.shadowBlur = 8;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            // ---- 3. الدخان الخفيف ----
+            for (let i = 0; i < smokeParticles.length; i++) {
+                const sm = smokeParticles[i];
+                sm.x += sm.dx;
+                sm.y += sm.dy;
+                if (sm.x < -sm.r) sm.x = W + sm.r;
+                if (sm.x > W + sm.r) sm.x = -sm.r;
+                if (sm.y < -sm.r) sm.y = H + sm.r;
+                if (sm.y > H + sm.r) sm.y = -sm.r;
+
+                const gradient = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sm.r);
+                gradient.addColorStop(0, `rgba(0, 180, 255, ${sm.alpha * 0.3})`);
+                gradient.addColorStop(0.5, `rgba(0, 120, 255, ${sm.alpha * 0.15})`);
+                gradient.addColorStop(1, 'rgba(0, 80, 255, 0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // ---- 4. أكواد خضراء متساقطة (مصفوفة) ----
+            for (let i = 0; i < codeRain.length; i++) {
+                const c = codeRain[i];
+                c.y += c.speed;
+                if (c.y > H + 20) {
+                    c.y = -20;
+                    c.x = Math.random() * W;
+                    c.char = chars[Math.floor(Math.random() * chars.length)];
+                    c.speed = 0.4 + Math.random() * 0.9;
+                }
+                ctx.fillStyle = `rgba(0, 220, 120, ${c.opacity * 0.35})`;
+                ctx.font = `${c.size}px monospace`;
+                ctx.fillText(c.char, c.x, c.y);
+                // إضافة تكرارات بسيطة
+                for (let j = 1; j < c.length; j++) {
+                    const yy = c.y - j * c.size * 0.7;
+                    if (yy < -10) break;
+                    ctx.fillStyle = `rgba(0, 200, 100, ${c.opacity * 0.12 * (1 - j / c.length)})`;
+                    ctx.fillText(
+                        chars[Math.floor(Math.random() * chars.length)],
+                        c.x + (Math.random() - 0.5) * 6,
+                        yy
+                    );
+                }
+            }
+
+            // ---- 5. ومضات خفيفة عشوائية (لمسة سايبر) ----
+            if (Math.random() < 0.008) {
+                const fx = Math.random() * W;
+                const fy = Math.random() * H;
+                const grad = ctx.createRadialGradient(fx, fy, 0, fx, fy, 60);
+                grad.addColorStop(0, 'rgba(0, 200, 255, 0.04)');
+                grad.addColorStop(1, 'rgba(0, 200, 255, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(fx, fy, 60, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            requestAnimationFrame(drawBackground);
+        }
+
+        drawBackground();
+
+
+        // ============================================================
+        //  2.  تأثير الكتابة على العنوان
+        // ============================================================
+        const titleEl = document.getElementById('typing-title');
+        const fullText = 'شهيد الله';
+        let charIndex = 0;
+        let isDeleting = false;
+        let typingSpeed = 120;
+
+        function typeEffect() {
+            if (!isDeleting) {
+                // كتابة
+                if (charIndex < fullText.length) {
+                    titleEl.textContent = fullText.substring(0, charIndex + 1);
+                    charIndex++;
+                    setTimeout(typeEffect, typingSpeed);
+                } else {
+                    // انتظار قبل المسح (لكن نجعله دائم العرض – لا نمسح)
+                    // بدلاً من المسح، نعيد الكتابة من البداية بعد فترة طويلة
+                    setTimeout(() => {
+                        isDeleting = true;
+                        setTimeout(typeEffect, 300);
+                    }, 4000);
+                }
+            } else {
+                // مسح (نحن لا نمسح نهائياً، فقط نعيد تشغيل الكتابة)
+                // لكننا سنعيد ضبط المؤشر للبداية
+                if (charIndex > 0) {
+                    titleEl.textContent = fullText.substring(0, charIndex - 1);
+                    charIndex--;
+                    setTimeout(typeEffect, 50);
+                } else {
+                    isDeleting = false;
+                    // ننتظر قليلاً ثم نعيد الكتابة
+                    setTimeout(typeEffect, 500);
+                }
+            }
+        }
+
+        // نبدأ بعد تحميل الصفحة مباشرة
+        setTimeout(typeEffect, 600);
+
+
+        // ============================================================
+        //  3.  المودال – فتح / إغلاق
+        // ============================================================
+        const modalOverlay = document.getElementById('specialModal');
+        const openBtn = document.getElementById('openModalBtn');
+        const closeBtn = document.getElementById('closeModalBtn');
+
+        function openModal() {
+            modalOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // فتح
+        openBtn.addEventListener('click', openModal);
+
+        // إغلاق بالزر
+        closeBtn.addEventListener('click', closeModal);
+
+        // إغلاق بالنقر خارج المودال (على الخلفية)
+        modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+
+        // إغلاق بالضغط على Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        // ============================================================
+        //  4.  منع فتح الروابط في نفس التبويب (مضمون)
+        // ============================================================
+        // جميع الروابط التي تحمل target="_blank" تعمل بالفعل
+        // نضيف rel="noopener" للأمان
+
+        console.log('✅ شهيد الله – تم التحميل بنجاح');
+
+    })();
+</script>
+
+</body>
+</html>
